@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BCCI Cricket Updates</title>
+<style>
+  :root{--bg:#0b1d3a;--card:#132a50;--accent:#ff7a00;--text:#eef3fb;--muted:#9fb3d1}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:20px 16px;background:linear-gradient(90deg,#0b1d3a,#1b3d75);border-bottom:3px solid var(--accent)}
+  h1{margin:0;font-size:1.4rem}
+  #updated{color:var(--muted);font-size:.85rem;margin-top:4px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;position:sticky;top:0;background:var(--bg);z-index:2}
+  .bar button{border:1px solid #2f4d80;background:transparent;color:var(--text);padding:8px 14px;border-radius:20px;cursor:pointer}
+  .bar button.on{background:var(--accent);border-color:var(--accent);color:#111;font-weight:600}
+  .bar input{flex:1;min-width:180px;padding:8px 12px;border-radius:20px;border:1px solid #2f4d80;background:#0f2445;color:var(--text)}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;padding:8px 16px 32px}
+  a.card{background:var(--card);border-radius:12px;overflow:hidden;text-decoration:none;color:inherit;display:block;transition:transform .15s}
+  a.card:hover{transform:translateY(-3px)}
+  a.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0f2445}
+  .body{padding:10px 12px}
+  .title{font-weight:600;line-height:1.3}
+  .meta{display:flex;justify-content:space-between;margin-top:8px;font-size:.8rem;color:var(--muted)}
+  .tag{color:var(--accent);font-weight:600}
+  #empty{padding:24px 16px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><h1>🏏 BCCI Cricket Updates</h1><div id="updated"></div></header>
+<div class="bar">
+  <button data-t="All" class="on t">All types</button>
+  <button data-t="Highlights" class="t">🏏 Highlights</button>
+  <button data-t="News" class="t">📰 News</button>
+  <button data-t="Video" class="t">🎬 Videos</button>
+</div>
+<div class="bar" style="top:52px">
+  <button data-c="All" class="on">All</button>
+  <button data-c="International">International</button>
+  <button data-c="Women">Women</button>
+  <button data-c="Domestic">Domestic</button>
+  <input id="q" placeholder="Search team, series, match...">
+</div>
+<div id="grid"></div>
+<div id="empty" hidden>Kuch nahi mila.</div>
+<script>
+let items=[],cat="All",typ="All";
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(){
+  const q=document.getElementById("q").value.toLowerCase();
+  const list=items.filter(i=>(cat==="All"||i.category===cat)&&(typ==="All"||i.type===typ)&&i.title.toLowerCase().includes(q));
+  document.getElementById("grid").innerHTML=list.map(i=>`
+    <a class="card" href="${esc(i.url)}" target="_blank" rel="noopener">
+      <img loading="lazy" src="${esc(i.thumbnail)}" alt="">
+      <div class="body"><div class="title">${esc(i.title)}</div>
+      <div class="meta"><span class="tag">${esc(i.type)} · ${esc(i.category)}</span><span>${esc(i.uploaded)}</span></div></div>
+    </a>`).join("");
+  document.getElementById("empty").hidden=list.length>0;
+}
+document.querySelectorAll(".bar button").forEach(b=>b.onclick=()=>{
+  const isT=b.classList.contains("t");
+  document.querySelectorAll(".bar button").forEach(x=>{if(x.classList.contains("t")===isT)x.classList.remove("on")});
+  b.classList.add("on");if(isT)typ=b.dataset.t;else cat=b.dataset.c;render();
+});
+document.getElementById("q").oninput=render;
+fetch("highlights.json?"+Date.now()).then(r=>r.json()).then(d=>{
+  items=d.items||[];
+  document.getElementById("updated").textContent="Last checked: "+d.updated+" · "+items.length+" updates";
+  render();
+});
+</script>
+</body>
+</html>
