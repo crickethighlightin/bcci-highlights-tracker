@@ -1,12 +1,16 @@
-name: Check BCCI highlights
+name: Check BCCI updates
 
 on:
   schedule:
     - cron: "*/30 * * * *"   # har 30 minute
-  workflow_dispatch: {}       # Actions tab se haath se bhi chala sakte ho
+  push:
+    branches: [main]
+  workflow_dispatch: {}
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: highlights
@@ -15,6 +19,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,6 +40,12 @@ jobs:
           if git diff --cached --quiet; then
             echo "Kuch naya nahi"
           else
-            git commit -m "New highlights $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
+            git commit -m "New updates $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
             git push
           fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
