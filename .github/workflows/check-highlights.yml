@@ -1,0 +1,38 @@
+name: Check BCCI highlights
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # har 30 minute
+  workflow_dispatch: {}       # Actions tab se haath se bhi chala sakte ho
+
+permissions:
+  contents: write
+
+concurrency:
+  group: highlights
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run scraper
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scraper.py
+      - name: Save new data
+        run: |
+          git config user.name "highlights-bot"
+          git config user.email "highlights-bot@users.noreply.github.com"
+          git add public/highlights.json
+          if git diff --cached --quiet; then
+            echo "Kuch naya nahi"
+          else
+            git commit -m "New highlights $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
+            git push
+          fi
